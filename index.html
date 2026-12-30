@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Qatra olive oil</title>
+<meta name="claude:search" content="Brand and shop website for Qatra, an extra virgin olive oil from Morocco sold in one oil and two sizes. A live 3D green bottle stands in an ochre horseshoe arch, and scrolling follows a single drop from the branch to the table while ten thousand drops fill a bottle. Visitors can switch between English and German, tap a bowl of oil, choose a size and fill a basket.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Qatra means drop. Extra virgin olive oil from Morocco, one oil in two sizes.">
+<meta name="theme-color" content="#dda137">
+<meta property="og:title" content="Qatra olive oil"><meta property="og:description" content="Qatra means drop. Extra virgin olive oil from Morocco."><meta property="og:type" content="website"><meta property="og:image" content="img/share.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -2 40 42'%3E%3Cpath fill='%23d9982a' d='M0 0C2 5 5 8 8 13C11 17 13 20 13 24.2A13 12.4 0 0 1 -13 24.2C-13 20 -11 17 -8 13C-5 8 -2 5 0 0Z'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="vendor/three.module.min.js">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-tone="day">
+<a class="skip" href="#shop" data-t="skip">Skip to the shop</a>
+<canvas id="stage" aria-hidden="true"></canvas>
+
+<header id="bar">
+  <a class="logo" href="#top" aria-label="Qatra"></a>
+  <nav aria-label="Main">
+    <a href="#name" data-t="navStory">Story</a>
+    <a href="#taste" data-t="navTaste">Tasting</a>
+    <a href="#batch" data-t="navBatch">The batch</a>
+    <a href="#questions" data-t="navQ">Questions</a>
+  </nav>
+  <div class="tools">
+    <div class="lang" role="group" aria-label="Language"><button id="lang-en" type="button" aria-pressed="true">EN</button><button id="lang-de" type="button" aria-pressed="false">DE</button></div>
+    <button id="basket-open" class="bag" type="button"><span data-t="basket">Basket</span> <b id="bag-n">0</b></button>
+  </div>
+</header>
+
+<nav id="dots" aria-label="Chapters">
+  <a href="#tree" aria-label="The tree"></a><a href="#press" aria-label="The press"></a><a href="#glass" aria-label="The glass"></a><a href="#table" aria-label="The table"></a>
+</nav>
+
+<main>
+  <section class="ch" id="top" style="--h:1.5"><div class="pin left hero"><div class="txt">
+    <h1 data-t="h1">Qatra means drop.</h1>
+    <p data-t="heroP">Extra virgin olive oil from Morocco. One oil, two sizes, and about ten thousand drops in a bottle.</p>
+    <p class="row"><a class="btn" href="#shop" data-t="heroBuy">Choose your bottle</a><a class="lnk" href="#name" data-t="heroStory">Follow one drop</a></p>
+  </div></div></section>
+
+  <section class="ch" id="name" style="--h:2.4"><div class="pin left low"><div class="txt">
+    <h2 data-t="nameH">There are four drops in our name.</h2>
+    <p data-t="nameP">In Arabic, qatra is written with four dots: two over the first letter, two over the last. We drew each one as a drop of oil. Every bottle is the work of those four.</p>
+    <ol class="four"><li><a href="#tree"><i></i><span data-t="d1">The tree</span></a></li><li><a href="#press"><i></i><span data-t="d2">The press</span></a></li><li><a href="#glass"><i></i><span data-t="d3">The glass</span></a></li><li><a href="#table"><i></i><span data-t="d4">The table</span></a></li></ol>
+  </div></div></section>
+
+  <section class="ch" id="tree" style="--h:2.2"><div class="pin left low"><div class="txt">
+    <p class="which"><i></i><span data-t="w1">First drop</span></p>
+    <h2 data-t="treeH">An olive takes most of a year.</h2>
+    <p data-t="treeP">The tree flowers in spring and the fruit fattens through a dry summer. By autumn each olive is holding its oil in the flesh, a drop at a time. Pick it too late and the flavour has gone. Pick it green and there is less oil, but it tastes alive.</p>
+  </div></div></section>
+
+  <section class="ch night" id="press" style="--h:4.6">
+    <div class="sub" style="height:180svh"><div class="pin mid"><div class="txt">
+      <p class="which"><i></i><span data-t="w2">Second drop</span></p>
+      <p class="proverb" lang="ar" dir="rtl">قطرة فوق قطرة تعمل نهر</p>
+      <h2 data-t="riverH">Drop upon drop makes a river.</h2>
+      <p data-t="riverP">An Arabic proverb, and a fair description of a mill. Olives are crushed, the paste is turned slowly, and the oil is drawn off by mechanical means alone. No solvents and no refining. That is what the word virgin means.</p>
+    </div></div></div>
+    <div class="sub" style="height:280svh"><div class="pin right low"><div class="txt">
+      <p class="count" aria-hidden="true"><output id="count">0</output></p>
+      <h2 data-t="tenH">Ten thousand drops fill one bottle.</h2>
+      <p data-t="tenP">We counted. A drop is 0.05 ml, so 500 ml is 10,000 of them, and there are exactly 10,000 on your screen. Keep scrolling and fill it.</p>
+    </div></div></div>
+  </section>
+
+  <section class="ch night" id="glass" style="--h:2.2"><div class="pin right low"><div class="txt">
+    <p class="which"><i></i><span data-t="w3">Third drop</span></p>
+    <h2 data-t="glassH">Dark glass, because light is the enemy.</h2>
+    <p data-t="glassP">Light, heat and air are what age an olive oil. A clear bottle looks lovely on a shelf and slowly ruins what is inside. Ours is deep green so the oil you open is the oil we closed in.</p>
+    <p data-t="glassTip">At home, keep it in a cupboard away from the stove and put the cap back on.</p>
+  </div></div></section>
+
+  <section class="ch" id="table" style="--h:2.4"><div class="pin left low"><div class="txt">
+    <p class="which"><i></i><span data-t="w4">Fourth drop</span></p>
+    <h2 data-t="tableH">The last drop is yours.</h2>
+    <p data-t="tableP">Pour it at the end, once the pan is off the heat. Over warm bread, white beans, grilled fish, a ripe tomato. It is the last thing you add and the first thing you taste.</p>
+    <p class="hint"><button id="drip" class="btn ghost" type="button" data-t="drip">Let a drop fall</button><span id="drip-n" role="status" data-t="dripHint">Or tap the bowl.</span></p>
+  </div></div></section>
+
+  <section class="shop" id="shop"><div class="gap" aria-hidden="true"></div><form class="panel" id="buy">
+    <h2 data-t="shopH">One oil. Pick how many drops.</h2>
+    <fieldset><legend data-t="size">Size</legend>
+      <label class="size"><input type="radio" name="size" id="size-0" value="0" checked><span class="in"><b>500 ml</b><em data-t="s0">10,000 drops</em><small data-t="s0p">The kitchen bottle</small></span></label>
+      <label class="size"><input type="radio" name="size" id="size-1" value="1"><span class="in"><b>250 ml</b><em data-t="s1">5,000 drops</em><small data-t="s1p">Provisional second size</small></span></label>
+    </fieldset>
+    <div class="qty"><span id="qty-l" data-t="qty">Quantity</span><div class="step"><button type="button" id="less" aria-label="One less">&minus;</button><output id="qty" aria-labelledby="qty-l">1</output><button type="button" id="more" aria-label="One more">+</button></div></div>
+    <p class="sum"><span id="sum-d">10,000 drops</span><span data-t="price">Price announced at launch</span></p>
+    <button class="btn wide" type="submit" data-t="add">Add to basket</button>
+    <p class="fine" data-t="shopFine">Natives Olivenöl extra aus Marokko. The bottle shown is a design study.</p>
+  </form></section>
+
+  <div class="solid">
+  <section class="band taste" id="taste">
+    <h2 data-t="tasteH">Taste it the way a miller does.</h2>
+    <p class="lead" data-t="tasteP">You need a small glass, a spoonful of oil and half a minute.</p>
+    <ol class="steps">
+      <li><svg viewBox="0 0 120 120"><path class="g" d="M34 44h52l-7 46q-2 10-12 10H53q-10 0-12-10z"/><path class="o" d="M38 70q22 7 44 0l-3 20q-2 8-12 8H53q-10 0-12-8z"/><path class="l" d="M18 78q-4 30 26 34M102 78q4 30-26 34M12 62q6 4 9 14M108 62q-6 4-9 14"/></svg><h3 data-t="t1h">Warm it</h3><p data-t="t1p">Cup the glass in one hand and cover it with the other. Body heat opens the aroma.</p></li>
+      <li><svg viewBox="0 0 120 120"><path class="g" d="M34 56h52l-7 42q-2 10-12 10H53q-10 0-12-10z"/><path class="o" d="M37 78q23 7 46 0l-3 18q-2 10-12 10H53q-10 0-12-10z"/><path class="l" d="M46 44q-8-10 0-20t0-16M60 44q-8-10 0-20t0-16M74 44q-8-10 0-20t0-16"/></svg><h3 data-t="t2h">Breathe in</h3><p data-t="t2p">Look for things that are green and fresh: cut grass, artichoke, tomato leaf, almond.</p></li>
+      <li><svg viewBox="0 0 120 120"><path class="g" d="M48 14l56 20-10 28q-4 10-14 6L50 57q-10-4-7-14z"/><path class="o" d="M45 34q24 2 36 33L50 57q-10-4-7-14z"/><path class="o" transform="translate(30 74)" d="M0 0C2 5 5 8 8 13C11 17 13 20 13 24.2A13 12.4 0 0 1 -13 24.2C-13 20 -11 17 -8 13C-5 8 -2 5 0 0Z"/></svg><h3 data-t="t3h">Sip with air</h3><p data-t="t3p">Take a little and draw air through your teeth. It is meant to be noisy.</p></li>
+      <li><svg viewBox="0 0 120 120"><path class="l" d="M38 14q4 26-6 40t-4 52M82 14q-4 26 6 40t4 52"/><circle class="o" cx="60" cy="38" r="8"/><circle class="o" cx="48" cy="62" r="6"/><circle class="o" cx="70" cy="70" r="7"/><circle class="o" cx="58" cy="92" r="5"/></svg><h3 data-t="t4h">Wait for the pepper</h3><p data-t="t4p">A tickle at the back of the throat comes from the oil's own polyphenols. A cough is a compliment.</p></li>
+    </ol>
+  </section>
+
+  <section class="band batch" id="batch">
+    <div><h2 data-t="batchH">Every batch will show its papers.</h2>
+      <p data-t="batchP">Most labels say extra virgin and stop there. When our first batch is bottled, its details go here and on the back of the bottle, with the lab report to download.</p>
+      <div class="scale"><p><b data-t="lim">0.8 %</b> <span data-t="law">is the most free acidity the law allows in an extra virgin oil. Lower is better.</span></p><div class="track"><i></i></div><p class="ends"><span>0 %</span><span data-t="ours">Ours will be marked here</span><span data-t="lim">0.8 %</span></p></div>
+    </div>
+    <dl>
+      <div><dt data-t="b1">Country</dt><dd data-t="b1v">Morocco</dd></div>
+      <div><dt data-t="b2">Category</dt><dd data-t="b2v">Extra virgin olive oil</dd></div>
+      <div class="tbc"><dt data-t="b3">Region and grove</dt><dd data-t="tbc">With the first batch</dd></div>
+      <div class="tbc"><dt data-t="b4">Olive variety</dt><dd data-t="tbc">With the first batch</dd></div>
+      <div class="tbc"><dt data-t="b5">Harvest date</dt><dd data-t="tbc">With the first batch</dd></div>
+      <div class="tbc"><dt data-t="b6">Free acidity</dt><dd data-t="tbc">With the first batch</dd></div>
+      <div class="tbc"><dt data-t="b7">Polyphenols</dt><dd data-t="tbc">With the first batch</dd></div>
+    </dl>
+  </section>
+
+  <section class="band qs" id="questions">
+    <h2 data-t="qH">Good questions</h2>
+    <div>
+      <details open><summary data-t="q1">What makes an oil extra virgin?</summary><p data-t="a1">It comes straight from olives by mechanical means, has no more than 0.8 % free acidity, and a trained panel finds no fault in its taste or smell. It is the highest grade there is.</p></details>
+      <details><summary data-t="q2">Can I cook with it?</summary><p data-t="a2">Yes. It is happy in a pan at normal cooking heat. You will notice the flavour most when you add it at the end.</p></details>
+      <details><summary data-t="q3">My oil went cloudy. Is it bad?</summary><p data-t="a3">No. Olive oil thickens and clouds when it gets cold. Leave it at room temperature and it clears again.</p></details>
+      <details><summary data-t="q4">How long does a bottle keep once opened?</summary><p data-t="a4">Use it within a couple of months, with the cap on and away from light and heat. Fresh oil is for eating, not for saving.</p></details>
+      <details><summary data-t="q5">When can I order, and where do you deliver?</summary><p data-t="a5">Prices, delivery countries and the opening date will be announced at launch. Your basket is saved on this device until then.</p></details>
+    </div>
+  </section>
+
+  <footer>
+    <div class="huge" aria-hidden="true"></div>
+    <div class="foot"><p data-t="footP">Qatra. Extra virgin olive oil from Morocco.</p>
+      <nav aria-label="Footer"><a href="#top" data-t="footTop">Back to the first drop</a><a href="#shop" data-t="navShop">Shop</a><a href="#taste" data-t="navTaste">Tasting</a><a href="#batch" data-t="navBatch">The batch</a><a href="#questions" data-t="navQ">Questions</a></nav>
+      <p class="fine" data-t="footFine">Preview of the Qatra website. Imprint, privacy notice and terms will be added before launch.</p></div>
+  </footer>
+  </div>
+</main>
+
+<dialog id="basket" aria-labelledby="bk-h">
+  <div class="bk"><header><h2 id="bk-h" data-t="yourBasket">Your basket</h2><button id="basket-close" type="button" data-t="close">Close</button></header>
+    <ul id="lines"></ul>
+    <div class="bkf"><p id="bk-sum"></p><button class="btn wide" id="checkout" type="button" data-t="checkout">Check out</button><p class="fine" id="bk-note" role="status"></p></div></div>
+</dialog>
+
+<noscript><style>#stage{background:url(img/bottle.webp) center/cover}</style></noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
