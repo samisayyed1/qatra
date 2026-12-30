@@ -69,6 +69,7 @@ function room() {
   const box = (id, sel = '.txt') => { const pin = $(id + ' .pin') || $(id), e = $(`${id} ${sel}`); return e.getBoundingClientRect().top - pin.getBoundingClientRect().top; };
   const bar = $('#bar').offsetHeight - 4, count = $('#count').closest('.pin'), pad = 14;
   scene.fit({
+    panel: $('.panel').getBoundingClientRect().left / innerWidth,
     hero: [box('#top', 'p') + $('#top p').offsetHeight + 8, box('#top', '.row') - pad],
     name: [bar - 14, box('#name') - 8], tree: [0, box('#tree') - pad], glass: [bar - 6, box('#glass') + 6], table: [bar + 2, box('#table') - pad],
     fill: [bar + 10, count.querySelector('.txt').getBoundingClientRect().top - count.getBoundingClientRect().top + 30], shop: [bar - 14, $('.gap').offsetHeight - 6]

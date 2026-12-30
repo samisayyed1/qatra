@@ -356,8 +356,9 @@ export async function createScene(canvas, { still }) {
   const WIDE = [[0, 7.7, 1.56, .2, 0], [.25, 7.6, 1.56, .2, 0], [1.0, 4.3, 1.36, .2, 0], [1.5, 4.0, 1.36, .19, 0], [1.88, 3.2, 1.40, .06, 0], [1.881, 7, MID, .17, 0], [2.6, 6.6, MID, .17, 0], [3.0, 8, MID, 0, 0], [3.1, 9.4, MID, 0, -.23], [3.32, 9.4, MID, 0, -.23], [3.5, 7.9, 1.66, -.2, 0], [3.8, 7.4, 1.5, -.2, 0], [4.1, 6.7, 1.45, -.2, 0], [4.8, 6.1, 1.5, -.19, 0], [5.4, 6.1, 1.5, -.19, 0], [5.401, 8.6, 1.58, -.19, 0], [6.0, 8.0, 1.5, -.19, 0], [7, 7.7, 1.5, -.19, 0]];
   // On upright screens the picture is fitted to the space the words leave free.
   // room = { hero, name, tree, fill, glass, table, shop }, each [top, bottom] in px.
-  let TALL = WIDE, bowl = null;
+  let TALL = WIDE, bowl = null, panel = 1;
   function fit(room) {
+    panel = room.panel;
     const V = 2 * Math.tan(14 * PI / 180);
     const f = (lo, hi, wide, [t, b], least = 170) => { b = max(b, t + least); const d = max((hi - lo) / (b - t) * H, wide * H / W) / V; return [d, (lo + hi) / 2, 0, (t + b) / 2 / H - .5]; };
     const hero = f(-.04, 3.16, 2.62, room.hero), name = f(.93, 1.9, .98, room.name, 130), fill = f(-.05, 3.0, 1.5, room.fill), glass = f(-.03, 2.88, 1.3, room.glass), shop = f(-.12, 2.98, 2.5, room.shop);
@@ -383,7 +384,9 @@ export async function createScene(canvas, { still }) {
     if (dt > .03) slow++; else slow = max(0, slow - .5); if (slow > 45 && dpr > 1) { dpr = max(1, dpr - .25); slow = 0; resize(); }
 
     const inWall = T < 1.88 || T >= 5.4, inTree = T >= 1.88 && T < 3.05, inDark = T >= 2.88 && T < 5.4, shop = T >= 5.4;
-    const [, dist, ty, sx, sy] = view(T, tall ? TALL : WIDE);
+    const [, d0, ty, s0, sy] = view(T, tall ? TALL : WIDE);
+    // wide layout on squarer screens (a tablet on its side): fit to the width, and stay clear of the shop panel
+    const narrow = tall ? 1 : min(1, W / H / 1.6), dist = d0 / narrow, sx = shop && !tall ? min(s0, panel - .67) : s0;
     const sway = inWall || inDark ? 1 : .5;
     cam.position.set(m2.x * .16 * sway, ty + .1 - m2.y * .08, dist); cam.lookAt(0, ty, 0);
     cam.setViewOffset(W, H, -sx * W, -sy * H, W, H); cam.updateProjectionMatrix();
@@ -444,7 +447,7 @@ export async function createScene(canvas, { still }) {
     const vk = T < 1.88 ? ramp(T, 1.74, 1.87) : 1 - ramp(T, 1.88, 1.98); veil.material.uniforms.k.value = T < 2 ? vk : 0; veil.visible = T > 1.7 && T < 2;
     const open = T < 5.4 ? ramp(T, 4.8, 5.0) : 1 - ramp(T, 5.8, 6.0); table.visible = T > 4.8 && T < 6; tU.uOpen.value = open;
     if (table.visible) {
-      const asp = W / min(W, H), ah = H / min(W, H); const up = tall && bowl; tU.uS.value = up ? bowl.s : .74; tU.uC.value.set(up ? 0 : asp * .44, up ? ah * bowl.y : 0);
+      const asp = W / min(W, H), ah = H / min(W, H); const up = tall && bowl; tU.uS.value = up ? bowl.s : .74 * narrow; tU.uC.value.set(up ? 0 : asp * .44, up ? ah * bowl.y : 0);
       if (!still && T > 4.95 && T < 5.85 && t > nextAuto) { splash((rnd() - .5) * .7, (rnd() - .5) * .7); nextAuto = t + 3.2; }
     }
     renderer.clear(); renderer.render(scene, cam); if (table.visible || veil.visible) renderer.render(over, ocam);
