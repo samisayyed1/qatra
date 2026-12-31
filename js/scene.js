@@ -112,7 +112,8 @@ export async function createScene(canvas, { still }) {
   const makeEnv = photo => {
     const s = new THREE.Scene(), box = (c, i, x, y, z, w, h, d) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) })); m.position.set(x, y, z); s.add(m); };
     s.background = new THREE.Color(photo ? '#1d2417' : '#2a2010');
-    box('#fff3d6', photo ? 8 : 9, 5.2, 1.5, 4.2, .9, 8, .9); box(photo ? '#dfe8f2' : '#ffe2a8', 2.2, -6, 1, 1.5, .4, 7, 1.6);
+    // the night strip stands well to the side, so its reflection runs down the edge of the glass and not across the name
+    photo ? box('#fff3d6', 8, 5.2, 1.5, 4.2, .9, 8, .9) : box('#fff3d6', 8, 7.2, 1.5, -.4, .5, 8, .8); box(photo ? '#dfe8f2' : '#ffe2a8', 2.2, -6, 1, 1.5, .4, 7, 1.6);
     box(photo ? '#dbe6f0' : '#fff0cc', photo ? 2 : 3, 0, 7, 1, 6, .2, 4); box(photo ? '#b48a50' : '#c98a2e', photo ? .6 : .9, 0, -4, 0, 14, .2, 14);
     if (photo) { const t = photo.clone(); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; for (const [x, z, r] of [[0, 9, PI], [-9, 0, PI / 2], [9, -2, -PI / 2]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(18, 11), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(.75, .75, .75), side: THREE.DoubleSide })); m.position.set(x, 2, z); m.rotation.y = r; s.add(m); } }
     else box('#e0a340', .8, 0, 1, -7, 14, 9, .2);
@@ -182,11 +183,11 @@ export async function createScene(canvas, { still }) {
         {vec3 V=normalize(vViewPosition);float nv=max(dot(normal,V),0.);
         float side=smoothstep(-.9,.95,normal.x);outgoingLight+=vec3(.085,.125,.03)*side*side*pow(nv,.6);
         float lvl=smoothstep(2.3,2.15,vY);float core=pow(1.-nv,1.5);
-        outgoingLight+=(vec3(.62,.36,.04)*(.18+.6*core)+vec3(.12,.2,.02)*nv)*uGlow*lvl;}
+        outgoingLight+=(vec3(.42,.27,.03)*(.10+.6*core)+vec3(.045,.085,.012)*nv)*uGlow*lvl;}
         #include <opaque_fragment>`);
     };
     const body = new THREE.Mesh(bGeo, glass); body.castShadow = true; body.renderOrder = 2;
-    const labM = new THREE.MeshStandardMaterial({ map: labelTexture(ml, aniso), transparent: true, roughness: .5, envMapIntensity: .5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    const labT = labelTexture(ml, aniso), labM = new THREE.MeshStandardMaterial({ map: labT, emissive: '#fff6e4', emissiveMap: labT, emissiveIntensity: .42, transparent: true, roughness: .5, envMapIntensity: .5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
     labM.onBeforeCompile = s => { s.uniforms.uSmall = small; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSmall;').replace('#include <map_fragment>', '#include <map_fragment>\nif(vMapUv.y<.6)diffuseColor.a*=uSmall;'); };
     const lab = new THREE.Mesh(lGeo, labM); lab.renderOrder = 3;
     const cap = new THREE.Mesh(capGeo, capMat.clone()); cap.material.transparent = true; cap.castShadow = true; cap.renderOrder = 2;
