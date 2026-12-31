@@ -1,5 +1,5 @@
-// Everything you see behind the words. One canvas, four worlds:
-//   ledge in front of real Moroccan landscapes (hero, name, shop) · tree · river + bottle of 10,000 drops · table
+// The film behind the four chapters: an olive branch · a river of drops · 10,000 drops filling a bottle · a bowl of oil on a table.
+// The bottle photographs in the hero and the shop are finished pictures, not this scene.
 import * as THREE from '../vendor/three.module.min.js';
 import { INK, DOTS } from './brand.js';
 
@@ -100,16 +100,13 @@ export async function createScene(canvas, { still }) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, .1, 60);
   const time = { value: 0 };
 
-  /* photographs: the size follows the screen, so phones never load the 4K files */
-  const px = max(innerWidth, screen.width || 0) * min(2, devicePixelRatio || 1), upright = innerWidth / innerHeight < .95, big4k = px > 2300;
+  const phone = min(screen.width || 999, screen.height || 999) < 500;
   const loader = new THREE.TextureLoader();
   const load = (file, repeat) => new Promise(ok => loader.load('img/' + file + '.webp', t => {
     t.anisotropy = aniso; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; ok(t);
   }, undefined, () => { console.warn('image missing', file); ok(null); }));
   const plain = new THREE.DataTexture(new Uint8Array([96, 104, 74, 255]), 1, 1); plain.needsUpdate = true;
-  const shots = { hero: plain, tree: plain, shop: plain };
-  const [heroT, stoneT, stoneN] = await Promise.all([load(upright ? 'plain-tall' : big4k ? 'hills-4k' : 'hills'), load('stone', true), load('stone-n', true)]);
-  if (heroT) shots.hero = heroT;
+    const [hills, woodT] = await Promise.all([load('soft'), load('wood', true)]);
 
   /* reflections: a dark studio for the night chapters, and the landscape itself for the daylight ones */
   const makeEnv = photo => {
@@ -121,16 +118,16 @@ export async function createScene(canvas, { still }) {
     else box('#e0a340', .8, 0, 1, -7, 14, 9, .2);
     const pm = new THREE.PMREMGenerator(renderer), t = pm.fromScene(s, .02).texture; pm.dispose(); return t;
   };
-  const envNight = makeEnv(null), envDay = heroT ? makeEnv(heroT) : envNight; scene.environment = envDay;
+  const envNight = makeEnv(null), envDay = hills ? makeEnv(hills) : envNight; scene.environment = envDay;
   const key = new THREE.DirectionalLight('#fff5e2', 3.0); key.position.set(3.6, 5.6, 5.4); key.target.position.set(0, 1.2, -.4);
-  key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 5; key.shadow.bias = -.0006; key.shadow.normalBias = .02;
+  key.castShadow = true; key.shadow.mapSize.setScalar(phone ? 1024 : 2048); key.shadow.radius = 5; key.shadow.bias = -.0006; key.shadow.normalBias = .02;
   Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: .5, far: 18 });
   const amb = new THREE.HemisphereLight('#f4f3ea', '#a98a56', 1.05);
   const rim = new THREE.DirectionalLight('#ffd27a', 0); rim.position.set(-4, 3, -3);
   scene.add(key, key.target, amb, rim);
 
   /* ---------- background ---------- */
-  const bgU = { a: { value: new THREE.Vector3() }, b: { value: new THREE.Vector3() }, c: { value: new THREE.Vector2(.5, .5) }, asp: { value: 1 }, tPic: { value: shots.hero }, uPic: { value: 1 }, uIA: { value: 1.5 }, uZoom: { value: 1 }, uFocus: { value: new THREE.Vector2(.5, .5) }, uShade: { value: new THREE.Vector3() }, uPar: { value: new THREE.Vector2() } };
+  const bgU = { a: { value: new THREE.Vector3() }, b: { value: new THREE.Vector3() }, c: { value: new THREE.Vector2(.5, .5) }, asp: { value: 1 }, tPic: { value: hills || plain }, uPic: { value: 1 }, uIA: { value: hills ? hills.image.width / hills.image.height : 1.5 }, uZoom: { value: 1 }, uFocus: { value: new THREE.Vector2(.5, .5) }, uShade: { value: new THREE.Vector3() }, uPar: { value: new THREE.Vector2() } };
   const bg = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     uniforms: bgU, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,1.,1.);}',
     // uShade darkens the photograph where the words sit: x from the left, y from the bottom, z from the top
@@ -144,7 +141,7 @@ export async function createScene(canvas, { still }) {
   const rgb = h => { const n = parseInt(h.slice(1), 16); return new THREE.Vector3((n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255); };
   const C = Object.fromEntries(Object.entries(HEX).map(([k, v]) => [k, rgb(v)]));
 
-  /* ---------- wall with the horseshoe arch ---------- */
+  /* ---------- the shade of an olive branch on the table ---------- */
   const leafMap = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
     g.fillStyle = '#000'; g.fillRect(0, 0, 512, 512); g.fillStyle = g.strokeStyle = '#fff';
@@ -159,36 +156,6 @@ export async function createScene(canvas, { still }) {
     branch(500, 20, 2.55, 9, 74); branch(505, 150, 2.75, 8, 70); branch(420, -10, 2.1, 7, 66); branch(512, 300, 2.9, 5, 60);
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
   })();
-  const leafAmt = { value: 1 };
-  // a sandstone ledge, photographed stone, with the shade of an olive branch moving over it
-  const wall = new THREE.Group(); scene.add(wall);
-  {
-    const m = new THREE.MeshStandardMaterial({ map: stoneT, normalMap: stoneN, color: stoneT ? '#e8d8c2' : '#c9a468', roughness: .94, envMapIntensity: .35, normalScale: new THREE.Vector2(1.5, 1.5) });
-    if (stoneT) stoneT.colorSpace = THREE.SRGBColorSpace;
-    m.onBeforeCompile = s => {
-      s.uniforms.tLeaf = { value: leafMap }; s.uniforms.uTime = time; s.uniforms.uLeaf = leafAmt;
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;')
-        .replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;uniform sampler2D tLeaf;uniform float uTime,uLeaf;
-        float leaf(vec2 q){float s=0.;for(int i=0;i<7;i++){float a=float(i)*.898;s+=texture2D(tLeaf,q+vec2(cos(a),sin(a))*.013).r;}return s/7.;}`)
-        .replace('#include <opaque_fragment>', `
-        {vec2 lp=vW.xz*vec2(1.,-1.);vec2 q=(lp-vec2(-1.1,-1.9))/vec2(4.2);
-        float s1=leaf(q+vec2(sin(uTime*.6+q.y*3.)*.008,cos(uTime*.45+q.x*2.)*.007));
-        float s2=leaf(q*.82+vec2(.16,.2)+vec2(sin(uTime*.5+1.7)*.012,sin(uTime*.38)*.01));
-        outgoingLight*=mix(vec3(1.),vec3(.46,.42,.4),clamp(s1*.62+s2*.42,0.,.8)*uLeaf);}
-        #include <opaque_fragment>`);
-    };
-    // the back edge is broken like cut stone, not ruled
-    const W0 = 26, g = new THREE.PlaneGeometry(W0, 9, 520, 60); g.rotateX(-PI / 2); g.translate(0, 0, 3.4);
-    const p = g.attributes.position, uv = g.attributes.uv, n1 = x => sin(x * 1.7 + 1) * .5 + sin(x * 4.3) * .3 + sin(x * 11.1 + 2) * .16 + sin(x * 27.7) * .08;
-    for (let i = 0; i < p.count; i++) {
-      let x = p.getX(i), z = p.getZ(i); const e = clamp((-.72 - z) / .38), back = e * e;
-      z += back * n1(x) * .07; const y = -back * (.17 + .05 * n1(x * 1.9 + 4)) + n1(x * .9 + z * 2.3) * .008 * clamp((abs(x) + abs(z) - 1.1) * 2);
-      p.setXYZ(i, x, y, z); uv.setXY(i, x / 3.1, -z / 3.1);
-    }
-    g.computeVertexNormals(); const top = new THREE.Mesh(g, m); top.receiveShadow = true; top.castShadow = false; wall.add(top);
-  }
-
   /* ---------- bottle ---------- */
   const glow = { value: 0 }, small = { value: 1 }, bGeo = bottleGeometry(), lGeo = labelGeometry(), dGeo = dropGeometry();
   const oil = (extra = {}) => {
@@ -231,8 +198,8 @@ export async function createScene(canvas, { still }) {
     return { g, glass, lab, cap, dots };
   }
   const homeDots = b => b.dots.forEach(d => { d.position.copy(d.userData.home); d.scale.set(.0745, .0745, .02); d.rotation.set(0, d.userData.home.x * .5, 0); });
-  const big = makeBottle('500 ml'), mini = makeBottle('250 ml');
-  homeDots(big); homeDots(mini); scene.add(big.g, mini.g);
+  const big = makeBottle('500 ml');
+  homeDots(big); scene.add(big.g);
 
   /* ---------- the olive branch ---------- */
   const tree = new THREE.Group(); scene.add(tree);
@@ -310,7 +277,7 @@ export async function createScene(canvas, { still }) {
   /* ---------- the table, seen from above ---------- */
   const over = new THREE.Scene(), ocam = new THREE.Camera(), R = 8;
   const ripples = Array.from({ length: R }, () => new THREE.Vector3(0, 0, -99)); let ri = 0;
-  const tU = { uTime: time, uRes: { value: new THREE.Vector2(1, 1) }, uC: { value: new THREE.Vector2(0, 0) }, uS: { value: 1 }, uOpen: { value: 0 }, uRip: { value: ripples }, tLeaf: { value: leafMap }, tWood: { value: plain }, uWood: { value: 0 }, uAsp: { value: 1 }, uTallK: { value: 1 }, uWordsX: { value: 1 }, uWordsY: { value: 0 } };
+  const tU = { uTime: time, uRes: { value: new THREE.Vector2(1, 1) }, uC: { value: new THREE.Vector2(0, 0) }, uS: { value: 1 }, uOpen: { value: 0 }, uRip: { value: ripples }, tLeaf: { value: leafMap }, tWood: { value: woodT || plain }, uWood: { value: woodT ? 1 : 0 }, uAsp: { value: 1 }, uTallK: { value: 1 }, uWordsX: { value: 1 }, uWordsY: { value: 0 } };
   const table = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     uniforms: tU, transparent: true, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 u;void main(){u=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader: `uniform sampler2D tWood;uniform float uWood,uAsp,uTallK,uWordsX,uWordsY;varying vec2 u;uniform float uTime,uS,uOpen;uniform vec2 uRes,uC;uniform vec3 uRip[${R}];uniform sampler2D tLeaf;${NOISE}
@@ -360,31 +327,28 @@ export async function createScene(canvas, { still }) {
       float open=uOpen*4.2;float al=smoothstep(open+.004,open-.004,length(px-uC)+.02*sin(a*5.+uOpen*9.)*(1.-uOpen));
       if(uOpen<=0.03)al=0.;gl_FragColor=vec4(col,al);}` }));
   table.frustumCulled = false; over.add(table);
-  const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { a: bgU.a, b: bgU.b, c: bgU.c, asp: bgU.asp, k: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 u;uniform vec3 a,b;uniform vec2 c;uniform float asp,k;void main(){float d=length((u-c)*vec2(asp,1.));gl_FragColor=vec4(mix(a,b,smoothstep(0.,1.05,d)),k);}' }));
-  veil.frustumCulled = false; veil.renderOrder = 2; over.add(veil);
-
   /* ---------- camera path: [chapter time, distance, look-at height, shift x, shift y] ---------- */
-  const WIDE = [[0, 7.7, 1.56, .2, 0], [.25, 7.6, 1.56, .2, 0], [1.0, 4.3, 1.36, .2, 0], [1.5, 4.0, 1.36, .19, 0], [1.88, 3.2, 1.40, .06, 0], [1.881, 7, MID, .17, 0], [2.6, 6.6, MID, .17, 0], [3.0, 8, MID, 0, 0], [3.1, 9.4, MID, 0, -.23], [3.32, 9.4, MID, 0, -.23], [3.5, 7.9, 1.66, -.2, 0], [3.8, 7.4, 1.5, -.2, 0], [4.1, 6.7, 1.45, -.2, 0], [4.8, 6.1, 1.5, -.19, 0], [5.4, 6.1, 1.5, -.19, 0], [5.401, 8.6, 1.58, -.19, 0], [6.0, 8.0, 1.5, -.19, 0], [7, 7.7, 1.5, -.19, 0]];
+  const WIDE = [[1.9, 7, MID, .17, 0], [2.6, 6.6, MID, .17, 0], [3.0, 8, MID, 0, 0], [3.1, 9.4, MID, 0, -.23], [3.32, 9.4, MID, 0, -.23], [3.5, 7.9, 1.66, -.2, 0], [3.8, 7.4, 1.5, -.2, 0], [4.1, 6.7, 1.45, -.2, 0], [4.8, 6.1, 1.5, -.19, 0], [5.4, 6.1, 1.5, -.19, 0]];
   // On upright screens the picture is fitted to the space the words leave free.
-  // room = { hero, name, tree, fill, glass, table, shop }, each [top, bottom] in px.
-  let TALL = WIDE, bowl = null, panel = 1;
+  // room = { tree, fill, glass, table }, each [top, bottom] in px.
+  let TALL = WIDE, bowl = null;
   function fit(room) {
-    panel = room.panel;
     const V = 2 * Math.tan(14 * PI / 180);
     const f = (lo, hi, wide, [t, b], least = 170) => { b = max(b, t + least); const d = max((hi - lo) / (b - t) * H, wide * H / W) / V; return [d, (lo + hi) / 2, 0, (t + b) / 2 / H - .5]; };
-    const hero = f(-.04, 3.16, 2.62, room.hero), name = f(.93, 1.9, .98, room.name, 130), fill = f(-.05, 3.0, 1.5, room.fill), glass = f(-.03, 2.88, 1.3, room.glass), shop = f(-.12, 2.98, 2.5, room.shop);
+    const fill = f(-.05, 3.0, 1.5, room.fill), glass = f(-.03, 2.88, 1.3, room.glass);
     const tr = f(MID + .1, MID + 1.55, 1.9, room.tree), dropY = MID, tree = [tr[0], dropY, 0, tr[3] + (tr[1] - dropY) / (tr[0] * V)];
-    TALL = [[0, ...hero], [.2, ...hero], [.85, ...name], [1.5, ...name], [1.88, 3.4, 1.4, 0, 0], [1.881, ...tree], [2.6, ...tree], [3.0, 9, MID, 0, -.12], [3.3, 9, MID, 0, -.24], [3.5, ...fill], [3.8, ...fill], [4.1, ...glass], [5.4, ...glass], [5.401, ...shop], [7, ...shop]];
+    TALL = [[1.9, ...tree], [2.6, ...tree], [3.0, 9, MID, 0, -.12], [3.3, 9, MID, 0, -.24], [3.5, ...fill], [3.8, ...fill], [4.1, ...glass], [5.4, ...glass]];
     const [t, b] = [room.table[0], max(room.table[1], room.table[0] + 170)]; bowl = { s: min(W * .84, (b - t) * .97) / min(W, H), y: 1 - (t + b) / H };
   }
   function view(T, K) { let i = 1; while (i < K.length - 1 && K[i][0] < T) i++; const a = K[i - 1], b = K[i], t = ramp(T, a[0], b[0]); return a.map((v, j) => mix(v, b[j], t)); }
 
-  let W = 1, H = 1, dpr = 1, tall = false, choice = 0, pick = 0; const mouse = new THREE.Vector2(), m2 = new THREE.Vector2();
-  function resize() { W = innerWidth; H = canvas.clientHeight || innerHeight; tall = W / H < .95; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); cam.aspect = W / H; pU.uPx.value = H * dpr / (2 * Math.tan(14 * PI / 180)); tU.uRes.value.set(W * dpr, H * dpr); bgU.asp.value = W / H; }
-  dpr = min(devicePixelRatio || 1, 1.75); resize(); addEventListener('resize', resize);
+  let W = 1, H = 1, dpr = 1, tall = false; const mouse = new THREE.Vector2(), m2 = new THREE.Vector2();
+  // phones report a resize every time the address bar slides away; only a real change may clear the picture
+  function resize(force) { const w = innerWidth, h = canvas.clientHeight || innerHeight; if (force !== true && w === W && h === H) return; W = w; H = h; tall = W / H < .95; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); cam.aspect = W / H; pU.uPx.value = H * dpr / (2 * Math.tan(14 * PI / 180)); tU.uRes.value.set(W * dpr, H * dpr); bgU.asp.value = W / H; }
+  dpr = min(devicePixelRatio || 1, 1.75); resize(true); addEventListener('resize', resize);
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mouse.set(e.clientX / W * 2 - 1, e.clientY / H * 2 - 1); }, { passive: true });
 
-  const v3 = new THREE.Vector3(), LINE = [[.36, .62], [.12, .62], [-.12, .62], [-.36, .62]];
+  const v3 = new THREE.Vector3();
   const tone = (a, b, t) => { bgU.a.value.lerpVectors(C.gold, C.night, t); bgU.b.value.lerpVectors(C.goldEdge, C.nightEdge, t); };
   let last = performance.now(), slow = 0, nextAuto = 0;
 
@@ -392,62 +356,33 @@ export async function createScene(canvas, { still }) {
     const dt = min(.05, (now - last) / 1000); last = now; if (!still) time.value += dt; const t = time.value;
     m2.lerp(mouse, still ? 0 : 1 - pow(.02, dt));
     // adapt resolution on slower devices
-    if (dt > .03) slow++; else slow = max(0, slow - .5); if (slow > 45 && dpr > 1) { dpr = max(1, dpr - .25); slow = 0; resize(); }
+    if (dt > .03) slow++; else slow = max(0, slow - .5); if (slow > 45 && dpr > 1) { dpr = max(1, dpr - .25); slow = 0; resize(true); }
 
-    const inWall = T < 1.88 || T >= 5.4, inTree = T >= 1.88 && T < 3.05, inDark = T >= 2.88 && T < 5.4, shop = T >= 5.4;
+    const inTree = T < 3.05, inDark = T >= 2.88;
     const [, d0, ty, s0, sy] = view(T, tall ? TALL : WIDE);
     // wide layout on squarer screens (a tablet on its side): fit to the width, and stay clear of the shop panel
-    const narrow = tall ? 1 : min(1, W / H / 1.6), dist = d0 / narrow, sx = shop && !tall ? min(s0, panel - .67) : s0;
-    const sway = inWall || inDark ? 1 : .5;
+    const narrow = tall ? 1 : min(1, W / H / 1.6), dist = d0 / narrow, sx = s0;
+    const sway = inDark ? 1 : .5;
     cam.position.set(m2.x * .16 * sway, ty + .1 - m2.y * .08, dist); cam.lookAt(0, ty, 0);
     cam.setViewOffset(W, H, -sx * W, -sy * H, W, H); cam.updateProjectionMatrix();
 
-    /* wall */
-    wall.visible = inWall; bg.visible = true; scene.environment = inDark && T > 2.9 ? envNight : envDay;
-    {
-      const k = T < 1.88 ? 'hero' : T < 5.4 ? 'tree' : 'shop', pic = shots[k], im = pic.image; bgU.tPic.value = pic; bgU.uIA.value = im.width / im.height;
-      bgU.uPic.value = T < 5.4 ? 1 - ramp(T, 2.78, 2.96) : 1;
-      const near = ramp(T, 0, 1.1); // the landscape comes a little closer as you walk in
-      bgU.uZoom.value = k === 'hero' ? 1.04 + .16 * near : k === 'tree' ? 1.06 + .06 * ramp(T, 1.9, 2.8) : 1.05;
-      const [fx, fy] = tall ? { hero: [.56, .5], tree: [.3, .52], shop: [.56, .46] }[k] : { hero: [.5, .5], tree: [.4, .5], shop: [.5, .55] }[k]; bgU.uFocus.value.set(fx, fy);
-      const [l, b, tp] = tall ? { hero: [0, .3, .34], tree: [0, 1, .25], shop: [0, 0, .3] }[k] : { hero: [.74, 0, .42], tree: [.84, .25, .4], shop: [0, 0, .4] }[k]; bgU.uShade.value.set(l, b, tp);
-      bgU.uPar.value.set(m2.x * .006, -m2.y * .004);
-    }
-    amb.intensity = inWall ? 1.05 : mix(1.1, .35, ramp(T, 2.75, 3)); key.intensity = inWall ? 3 : mix(3, 1.9, ramp(T, 2.75, 3)); rim.intensity = inDark ? 3.2 : 0;
+    /* backdrop: soft hills for the branch, then night */
+    scene.environment = T > 2.9 ? envNight : envDay;
+    bgU.uPic.value = 1 - ramp(T, 2.78, 2.96); bgU.uZoom.value = 1.06 + .1 * ramp(T, 1.9, 2.8); bgU.uFocus.value.set(tall ? .42 : .5, .5);
+    if (tall) bgU.uShade.value.set(0, 1, .2); else bgU.uShade.value.set(.86, .2, .3);
+    bgU.uPar.value.set(m2.x * .006, -m2.y * .004);
+    amb.intensity = mix(1.1, .35, ramp(T, 2.75, 3)); key.intensity = mix(3, 1.9, ramp(T, 2.75, 3)); rim.intensity = inDark ? 3.2 : 0;
     const dark = ramp(T, 2.78, 2.96); tone(0, 0, dark);
     bgU.c.value.set(.5 + sx, inDark ? .55 : .62 - sy);
 
     /* bottle */
     const shell = T < 3.3 ? 0 : mix(ramp(T, 3.36, 3.46) * .2, 1, ramp(T, 3.76, 3.95));
-    big.g.visible = inWall || (inDark && shell > 0);
-    const op = inWall ? 1 : shell; big.glass.opacity = op; big.cap.material.opacity = inWall ? 1 : ramp(T, 3.78, 3.92); big.cap.visible = big.cap.material.opacity > 0; big.cap.position.y = inWall ? 0 : (1 - ramp(T, 3.78, 3.96)) * .8; big.lab.material.opacity = inWall ? 1 : ramp(T, 3.8, 3.98); big.glass.depthWrite = op > .98;
-    const dotsOn = inWall || T > 3.9; big.dots.forEach(d => d.visible = dotsOn);
-    glow.value = inWall ? 0 : ramp(T, 3.9, 4.25) * (.26 + .08 * sin(T * 9));
-    if (!shop) { big.g.position.set(0, 0, 0); big.g.scale.setScalar(1); }
-    big.g.rotation.y = inDark ? sin((T - 4) * 2.6) * .3 * ramp(T, 3.95, 4.15) + m2.x * .1 : (m2.x * .12 + (still ? 0 : sin(t * .35) * .03)) * (1 - ramp(T, .5, 1) * .7);
+    big.g.visible = inDark && shell > 0;
+    const op = shell; big.glass.opacity = op; big.cap.material.opacity = ramp(T, 3.78, 3.92); big.cap.visible = big.cap.material.opacity > 0; big.cap.position.y = (1 - ramp(T, 3.78, 3.96)) * .8; big.lab.material.opacity = ramp(T, 3.8, 3.98); big.glass.depthWrite = op > .98;
+    const dotsOn = T > 3.9; big.dots.forEach(d => d.visible = dotsOn);
+    glow.value = ramp(T, 3.9, 4.25) * (.26 + .08 * sin(T * 9));
+    big.g.rotation.y = sin((T - 4) * 2.6) * .3 * ramp(T, 3.95, 4.15) + m2.x * .1;
     key.position.x = inDark ? mix(3.6, 3.6 * cos((T - 4) * 3.4), ramp(T, 4, 4.2)) : 3.6;
-
-    /* the four dots lift off the label */
-    if (inWall && !shop) {
-      const lift = ramp(T, 1.0, 1.5), fly = ramp(T, 1.56, 1.88);
-      big.dots.forEach((d, i) => {
-        const l = ramp(lift, i * .09, .73 + i * .09), h = d.userData.home;
-        v3.set(LINE[i][0] * (tall ? .76 : 1), 1.29 + LINE[i][1] * (tall ? .74 : .98) + sin(t * 1.2 + i) * .012 * l, .78);
-        d.position.lerpVectors(h, v3, l); d.position.z += sin(l * PI) * .25;
-        const s = mix(.0745, .2, l); d.scale.set(s, s, mix(.02, s, l)); d.rotation.y = h.x * .5 * (1 - l) + l * t * .4;
-        if (i === 0 && fly > 0) { d.position.lerp(v3.set(0, 1.40, 1.7), fly); d.scale.setScalar(mix(.2, 3.4, fly * fly)); }
-      });
-    } else homeDots(big);
-
-    /* shop: two bottles side by side, the chosen one steps forward */
-    mini.g.visible = shop;
-    if (shop) {
-      pick = still ? choice : mix(pick, choice, 1 - pow(.004, dt)); const S = .8, a = pick, gap = tall ? .5 : .56;
-      big.g.position.set(-gap + .08 * a, 0, mix(.35, -.35, a)); mini.g.position.set(gap + .06 - .08 * (1 - a), 0, mix(-.3, .5, a)); mini.g.scale.setScalar(S); big.g.scale.setScalar(.98);
-      big.g.rotation.y = mix(.12, .3, a) + m2.x * .1; mini.g.rotation.y = mix(-.32, -.12, a) + m2.x * .1;
-    }
-    small.value = tall && !shop ? 1 - ramp(T, .4, .8) * (1 - ramp(T, 1.88, 2)) : 1;
-    leafAmt.value = mix(1, .7, ramp(T, .6, 1));
 
     /* tree */
     const fall = ramp(T, 2.6, 3.0);
@@ -464,13 +399,12 @@ export async function createScene(canvas, { still }) {
     pU.uOpen.value = ramp(T, 2.95, 3.2); pU.uFill.value = fill; pU.uFade.value = 1; swarm.material.transparent = false;
 
     /* overlays */
-    const vk = T < 1.88 ? ramp(T, 1.74, 1.87) : 1 - ramp(T, 1.88, 1.98); veil.material.uniforms.k.value = T < 2 ? vk : 0; veil.visible = T > 1.7 && T < 2;
-    const open = T < 5.4 ? ramp(T, 4.8, 5.0) : 1 - ramp(T, 5.8, 5.95); table.visible = T > 4.8 && T < 5.95; tU.uOpen.value = open;
+    const open = ramp(T, 4.8, 5.0); table.visible = T > 4.8; tU.uOpen.value = open;
     if (table.visible) {
       const asp = W / min(W, H), ah = H / min(W, H); const up = tall && bowl; tU.uS.value = up ? bowl.s : .74 * narrow; tU.uC.value.set(up ? 0 : asp * .44, up ? ah * bowl.y : 0); tU.uAsp.value = asp; tU.uTallK.value = ah; tU.uWordsX.value = tall ? 0 : 1; tU.uWordsY.value = tall ? 1 : 0;
-      if (!still && T > 4.95 && T < 5.85 && t > nextAuto) { splash((rnd() - .5) * .7, (rnd() - .5) * .7); nextAuto = t + 3.2; }
+      if (!still && T > 4.95 && t > nextAuto) { splash((rnd() - .5) * .7, (rnd() - .5) * .7); nextAuto = t + 3.2; }
     }
-    renderer.clear(); renderer.render(scene, cam); if (table.visible || veil.visible) renderer.render(over, ocam);
+    renderer.clear(); renderer.render(scene, cam); if (table.visible) renderer.render(over, ocam);
     return { count: Math.round(fill * N) };
   }
   function splash(x, y) { ripples[ri].set(x, y, time.value); ri = (ri + 1) % R; nextAuto = time.value + 4; }
@@ -479,9 +413,5 @@ export async function createScene(canvas, { still }) {
     const m = min(W, H), x = ((cx / W * 2 - 1) * W / m - tU.uC.value.x) / tU.uS.value, y = ((1 - cy / H * 2) * H / m - tU.uC.value.y) / tU.uS.value;
     if (Math.hypot(x, y) > .78) return false; splash(x, y); return true;
   }
-  // the later photographs load once the first picture is up
-  Promise.all([load(upright ? 'slope' : big4k ? 'slope-4k' : 'slope'), upright ? heroT : load(big4k ? 'plain-4k' : 'plain'), load('wood', true)]).then(([a, b, w]) => {
-    if (a) shots.tree = a; if (b) shots.shop = b; if (w) { tU.tWood.value = w; tU.uWood.value = 1; } for (const t of [a, b, w]) if (t) renderer.initTexture(t);
-  });
-  return { frame, tap, fit, drip: () => splash((rnd() - .5) * .5, (rnd() - .5) * .5), choose: i => { choice = i; } };
+  return { frame, tap, fit, drip: () => splash((rnd() - .5) * .5, (rnd() - .5) * .5) };
 }
