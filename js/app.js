@@ -13,13 +13,13 @@ $$('#dots a').forEach(a => { a.innerHTML = dropIcon; });
 
 /* language: English lives in the HTML, German in de.js */
 const en = { _drops: 'drops', _empty: 'Nothing here yet. A bottle is ten thousand drops, and you have to start somewhere.', _note: 'Checkout opens at launch. Your basket stays saved on this device.', _total: 'in total', _fell: n => n === 1 ? 'One drop down. 9,999 to go.' : `${n} drops down. ${(10000 - n).toLocaleString('en-GB')} to go.`, _less: 'One less', _more: 'One more' };
-$$('[data-t]').forEach(e => { en[e.dataset.t] = e.textContent; });
+$$('[data-t]').forEach(e => { en[e.dataset.t] = e.textContent; }); $$('[data-h]').forEach(e => { en[e.dataset.h] = e.innerHTML; }); $$('[data-alt]').forEach(e => { en[e.dataset.alt] = e.alt; });
 let lang = store.get('qatra-lang') || 'en', fallen = 0;
 const t = k => (lang === 'de' ? de : en)[k] ?? en[k];
 const num = n => n.toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB');
 function setLang(l) {
   lang = l; root.lang = l; store.set('qatra-lang', l);
-  $$('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
+  $$('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); }); $$('[data-h]').forEach(e => { e.innerHTML = t(e.dataset.h); }); $$('[data-alt]').forEach(e => { e.alt = t(e.dataset.alt); });
   $('#lang-en').setAttribute('aria-pressed', l === 'en'); $('#lang-de').setAttribute('aria-pressed', l === 'de');
   ['d1', 'd2', 'd3', 'd4'].forEach((k, i) => $$('#dots a')[i].setAttribute('aria-label', t(k)));
   $('#less').ariaLabel = t('_less'); $('#more').ariaLabel = t('_more');
@@ -63,7 +63,8 @@ $('#table').addEventListener('click', e => { if (!e.target.closest('.txt') && sc
 
 /* scroll → chapter time. Whole numbers are chapter starts; .8 to 1 is the hand-over between two chapters. */
 const chapters = $$('.ch'), shop = $('#shop'), solid = $('.solid'); let tops = [];
-function measure() { const y = scrollY; tops = [...chapters, shop, solid].map(e => e.getBoundingClientRect().top + y); room(); }
+const bands = $$('main [data-tone]'); let zones = [];
+function measure() { const y = scrollY; zones = bands.map(e => { const r = e.getBoundingClientRect(); return [r.top + y, r.bottom + y, e.dataset.tone]; }); tops = [...chapters, shop, solid].map(e => e.getBoundingClientRect().top + y); room(); }
 function room() {
   if (!scene) return;
   const box = (id, sel = '.txt') => { const pin = $(id + ' .pin') || $(id), e = $(`${id} ${sel}`); return e.getBoundingClientRect().top - pin.getBoundingClientRect().top; };
@@ -85,14 +86,15 @@ function timeAt(y) {
 addEventListener('resize', measure); addEventListener('load', measure); document.fonts?.ready.then(measure);
 
 const dots = $$('#dots a'), START = [2, 3, 4, 5]; const tallView = matchMedia('(max-aspect-ratio:19/20)'); let tone = '', T = 0, prev = 0;
+const THEME = { night: '#1b2411', paper: '#f6ecd5', day: '#dda137' };
+const zoneAt = y => zones.find(z => y >= z[0] && y < z[1]);
 function chrome(T) {
-  const night = scene && T > 2.88 && T < 4.87 || scene && tallView.matches && T > .72 && T < 1.8 || scrollY > (batch.offsetTop + solid.offsetTop - 40) && scrollY < (qs.offsetTop + solid.offsetTop - 40) || scrollY > foot.offsetTop + solid.offsetTop - 40, k = night ? 'night' : scrollY > qs.offsetTop + solid.offsetTop - 40 ? 'paper' : 'day';
-  if (k !== tone) { tone = k; body.dataset.tone = k; $('meta[name=theme-color]').content = night ? '#1b2411' : k === 'paper' ? '#f6ecd5' : '#dda137'; }
+  const k = zoneAt(scrollY + 40)?.[2] || 'night';   // the landscapes behind the chapters are all darkened for light text
+  if (k !== tone) { tone = k; body.dataset.tone = k; $('meta[name=theme-color]').content = THEME[k]; }
   dots.forEach((d, i) => { d.classList.toggle('on', T >= START[i] - .1); d.classList.toggle('now', T >= START[i] - .1 && T < START[i] + .9); });
   body.toggleAttribute('data-rest', scrollY < 60);
-  body.toggleAttribute('data-end', T > 5.92 || T < (tallView.matches ? 1.9 : .7));
+  body.toggleAttribute('data-end', T > 5.92 || T < (tallView.matches ? 1.9 : 1) || !!zoneAt(scrollY + innerHeight * .4) || !!zoneAt(scrollY + innerHeight * .6));
 }
-const batch = $('#batch'), qs = $('#questions'), foot = $('footer');
 // words leave before the next picture arrives, and arrive once it has
 const pins = $$('.pin').map(p => [p, p.firstElementChild, -1]);
 function words() {
@@ -108,8 +110,19 @@ function loop(now) {
   if (scene && scrollY < tops[tops.length - 1] + 4) { const { count } = scene.frame(T, now); if (count !== shown) { shown = count; $('#count').textContent = num(count); } }
 }
 
+function flat() {
+  scene = null; root.classList.remove('ready'); root.classList.add('flat');
+  pins.forEach(p => { p[1].style.opacity = ''; }); $('#count').textContent = num(10000); measure();
+}
 setLang(lang); requestAnimationFrame(loop);
 try {
   const { createScene } = await import('./scene.js');
   scene = await createScene($('#stage'), { still }); scene.choose(size); measure(); requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('ready')));
-} catch (e) { console.warn('3D unavailable, showing the still picture instead.', e); root.classList.add('flat'); $('#count').textContent = num(10000); measure(); }
+  // Phones drop the graphics connection when memory is short, and the reflections and labels cannot be rebuilt in place.
+  // So reload once (basket, language and scroll position survive). If it happens again within a minute, use the still.
+  $('#stage').addEventListener('webglcontextrestored', () => {
+    let last = Date.now();
+    try { last = Number(sessionStorage.getItem('qatra-lost')); sessionStorage.setItem('qatra-lost', Date.now()); } catch { /* no storage: go straight to the still */ }
+    if (Date.now() - last > 60000) location.reload(); else flat();
+  });
+} catch (e) { console.warn('3D unavailable, showing the still picture instead.', e); flat(); }

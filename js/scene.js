@@ -1,5 +1,5 @@
 // Everything you see behind the words. One canvas, four worlds:
-//   wall  (hero, name, shop) · tree · river + bottle of 10,000 drops · table
+//   ledge in front of real Moroccan landscapes (hero, name, shop) · tree · river + bottle of 10,000 drops · table
 import * as THREE from '../vendor/three.module.min.js';
 import { INK, DOTS } from './brand.js';
 
@@ -100,27 +100,46 @@ export async function createScene(canvas, { still }) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, .1, 60);
   const time = { value: 0 };
 
-  /* studio reflections: dark room, tall softbox on the right, a slim one on the left */
-  {
+  /* photographs: the size follows the screen, so phones never load the 4K files */
+  const px = max(innerWidth, screen.width || 0) * min(2, devicePixelRatio || 1), upright = innerWidth / innerHeight < .95, big4k = px > 2300;
+  const loader = new THREE.TextureLoader();
+  const load = (file, repeat) => new Promise(ok => loader.load('img/' + file + '.webp', t => {
+    t.anisotropy = aniso; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; ok(t);
+  }, undefined, () => { console.warn('image missing', file); ok(null); }));
+  const plain = new THREE.DataTexture(new Uint8Array([96, 104, 74, 255]), 1, 1); plain.needsUpdate = true;
+  const shots = { hero: plain, tree: plain, shop: plain };
+  const [heroT, stoneT, stoneN] = await Promise.all([load(upright ? 'plain-tall' : big4k ? 'hills-4k' : 'hills'), load('stone', true), load('stone-n', true)]);
+  if (heroT) shots.hero = heroT;
+
+  /* reflections: a dark studio for the night chapters, and the landscape itself for the daylight ones */
+  const makeEnv = photo => {
     const s = new THREE.Scene(), box = (c, i, x, y, z, w, h, d) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) })); m.position.set(x, y, z); s.add(m); };
-    s.background = new THREE.Color('#2a2010');
-    box('#fff3d6', 9, 5.2, 1.5, 4.2, .9, 8, .9); box('#ffe2a8', 2.2, -6, 1, 1.5, .4, 7, 1.6);
-    box('#fff0cc', 3, 0, 7, 1, 6, .2, 4); box('#c98a2e', .9, 0, -4, 0, 14, .2, 14); box('#e0a340', .8, 0, 1, -7, 14, 9, .2);
-    const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(s, .02).texture; pm.dispose();
-  }
+    s.background = new THREE.Color(photo ? '#1d2417' : '#2a2010');
+    box('#fff3d6', photo ? 8 : 9, 5.2, 1.5, 4.2, .9, 8, .9); box(photo ? '#dfe8f2' : '#ffe2a8', 2.2, -6, 1, 1.5, .4, 7, 1.6);
+    box(photo ? '#dbe6f0' : '#fff0cc', photo ? 2 : 3, 0, 7, 1, 6, .2, 4); box(photo ? '#b48a50' : '#c98a2e', photo ? .6 : .9, 0, -4, 0, 14, .2, 14);
+    if (photo) { const t = photo.clone(); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; for (const [x, z, r] of [[0, 9, PI], [-9, 0, PI / 2], [9, -2, -PI / 2]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(18, 11), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(.75, .75, .75), side: THREE.DoubleSide })); m.position.set(x, 2, z); m.rotation.y = r; s.add(m); } }
+    else box('#e0a340', .8, 0, 1, -7, 14, 9, .2);
+    const pm = new THREE.PMREMGenerator(renderer), t = pm.fromScene(s, .02).texture; pm.dispose(); return t;
+  };
+  const envNight = makeEnv(null), envDay = heroT ? makeEnv(heroT) : envNight; scene.environment = envDay;
   const key = new THREE.DirectionalLight('#fff5e2', 3.0); key.position.set(3.6, 5.6, 5.4); key.target.position.set(0, 1.2, -.4);
   key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 5; key.shadow.bias = -.0006; key.shadow.normalBias = .02;
   Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: .5, far: 18 });
-  const amb = new THREE.HemisphereLight('#fff4dc', '#d8ae69', 1.05);
+  const amb = new THREE.HemisphereLight('#f4f3ea', '#a98a56', 1.05);
   const rim = new THREE.DirectionalLight('#ffd27a', 0); rim.position.set(-4, 3, -3);
   scene.add(key, key.target, amb, rim);
 
   /* ---------- background ---------- */
-  const bgU = { a: { value: new THREE.Vector3() }, b: { value: new THREE.Vector3() }, c: { value: new THREE.Vector2(.5, .5) }, asp: { value: 1 } };
+  const bgU = { a: { value: new THREE.Vector3() }, b: { value: new THREE.Vector3() }, c: { value: new THREE.Vector2(.5, .5) }, asp: { value: 1 }, tPic: { value: shots.hero }, uPic: { value: 1 }, uIA: { value: 1.5 }, uZoom: { value: 1 }, uFocus: { value: new THREE.Vector2(.5, .5) }, uShade: { value: new THREE.Vector3() }, uPar: { value: new THREE.Vector2() } };
   const bg = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     uniforms: bgU, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,1.,1.);}',
-    fragmentShader: `varying vec2 u;uniform vec3 a,b;uniform vec2 c;uniform float asp;${NOISE}
-    void main(){float d=length((u-c)*vec2(asp,1.));vec3 k=mix(a,b,smoothstep(0.,1.05,d));k+=(h21(gl_FragCoord.xy)-.5)/160.;gl_FragColor=vec4(k,1.);}` }));
+    // uShade darkens the photograph where the words sit: x from the left, y from the bottom, z from the top
+    fragmentShader: `varying vec2 u;uniform vec3 a,b,uShade;uniform vec2 c,uFocus,uPar;uniform float asp,uPic,uIA,uZoom;uniform sampler2D tPic;${NOISE}
+    void main(){float d=length((u-c)*vec2(asp,1.));vec3 k=mix(a,b,smoothstep(0.,1.05,d));
+      if(uPic>0.){vec2 z=(asp>uIA?vec2(1.,uIA/asp):vec2(asp/uIA,1.))/uZoom;vec2 lo=z*.5,mid=clamp(uFocus+uPar,lo,1.-lo);vec3 p=texture2D(tPic,mid+(u-.5)*z).rgb;
+        float s=uShade.x*(1.-smoothstep(.0,.72,u.x))+uShade.y*(1.-smoothstep(.12,.66,u.y))+uShade.z*smoothstep(.5,1.,u.y);
+        p=mix(p,p*vec3(.13,.16,.09)+vec3(.012,.018,.006),clamp(s,0.,.9));k=mix(k,p,uPic);}
+      k+=(h21(gl_FragCoord.xy)-.5)/160.;gl_FragColor=vec4(k,1.);}` }));
   bg.frustumCulled = false; bg.renderOrder = -10; scene.add(bg);
   const rgb = h => { const n = parseInt(h.slice(1), 16); return new THREE.Vector3((n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255); };
   const C = Object.fromEntries(Object.entries(HEX).map(([k, v]) => [k, rgb(v)]));
@@ -141,41 +160,33 @@ export async function createScene(canvas, { still }) {
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
   })();
   const leafAmt = { value: 1 };
-  function plaster(hex, rough) {
-    const m = new THREE.MeshStandardMaterial({ color: hex, roughness: rough, envMapIntensity: .25 });
+  // a sandstone ledge, photographed stone, with the shade of an olive branch moving over it
+  const wall = new THREE.Group(); scene.add(wall);
+  {
+    const m = new THREE.MeshStandardMaterial({ map: stoneT, normalMap: stoneN, color: stoneT ? '#e8d8c2' : '#c9a468', roughness: .94, envMapIntensity: .35, normalScale: new THREE.Vector2(1.5, 1.5) });
+    if (stoneT) stoneT.colorSpace = THREE.SRGBColorSpace;
     m.onBeforeCompile = s => {
       s.uniforms.tLeaf = { value: leafMap }; s.uniforms.uTime = time; s.uniforms.uLeaf = leafAmt;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;')
         .replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;uniform sampler2D tLeaf;uniform float uTime,uLeaf;${NOISE}
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;uniform sampler2D tLeaf;uniform float uTime,uLeaf;
         float leaf(vec2 q){float s=0.;for(int i=0;i<7;i++){float a=float(i)*.898;s+=texture2D(tLeaf,q+vec2(cos(a),sin(a))*.013).r;}return s/7.;}`)
-        .replace('#include <color_fragment>', `#include <color_fragment>
-        vec2 pq=vW.xy+vec2(vW.z*.7,vW.z*.35);float cl=fbm(pq*vec2(.55,.9)+3.);float fi=fbm(pq*vec2(3.,7.));
-        diffuseColor.rgb*=.84+.24*cl+.1*fi;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.04,.94,.72),smoothstep(.4,.75,cl)*.5);`)
-        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        {float hh=fbm(pq*vec2(5.,9.))*.022;vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec3 r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);
-        normal=normalize(abs(dt)*normal-sign(dt)*(dFdx(hh)*r1+dFdy(hh)*r2));}`)
         .replace('#include <opaque_fragment>', `
-        {vec2 lp=vW.xy-vec2(3.6,4.4)/5.8*vW.z;vec2 q=(lp-vec2(-1.3,.25))/vec2(4.4);
+        {vec2 lp=vW.xz*vec2(1.,-1.);vec2 q=(lp-vec2(-1.1,-1.9))/vec2(4.2);
         float s1=leaf(q+vec2(sin(uTime*.6+q.y*3.)*.008,cos(uTime*.45+q.x*2.)*.007));
         float s2=leaf(q*.82+vec2(.16,.2)+vec2(sin(uTime*.5+1.7)*.012,sin(uTime*.38)*.01));
-        float sh=clamp(s1*.62+s2*.42,0.,.8)*uLeaf;outgoingLight*=mix(vec3(1.),vec3(.52,.42,.3),sh);}
+        outgoingLight*=mix(vec3(1.),vec3(.46,.42,.4),clamp(s1*.62+s2*.42,0.,.8)*uLeaf);}
         #include <opaque_fragment>`);
     };
-    return m;
-  }
-  const wall = new THREE.Group(); scene.add(wall);
-  {
-    const s = new THREE.Shape(); s.moveTo(-14, -1); s.lineTo(14, -1); s.lineTo(14, 12); s.lineTo(-14, 12); s.closePath();
-    const h = new THREE.Path(), rx = 1.2, ry = 1.17, cy = 1.95, jx = .92, a0 = Math.acos(jx / rx);
-    h.moveTo(-jx, -.4); h.lineTo(-jx, cy - ry * sin(a0));
-    for (let i = 0; i <= 90; i++) { const a = PI + a0 - i / 90 * (PI + 2 * a0); h.lineTo(cos(a) * rx, cy + sin(a) * ry); }
-    h.lineTo(jx, -.4); h.closePath(); s.holes.push(h);
-    const g = new THREE.ExtrudeGeometry(s, { depth: .6, bevelEnabled: true, bevelSize: .012, bevelThickness: .012, bevelSegments: 3, curveSegments: 8 });
-    const m = plaster('#d7a54f', .92), w = new THREE.Mesh(g, m); w.position.z = -1.5; w.castShadow = w.receiveShadow = true;
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(4, 5), plaster('#c08228', .95)); back.position.set(0, 2, -1.5); back.receiveShadow = true;
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 14), plaster('#dfab4e', .9)); floor.rotation.x = -PI / 2; floor.position.z = 3; floor.receiveShadow = true;
-    wall.add(w, back, floor);
+    // the back edge is broken like cut stone, not ruled
+    const W0 = 26, g = new THREE.PlaneGeometry(W0, 9, 520, 60); g.rotateX(-PI / 2); g.translate(0, 0, 3.4);
+    const p = g.attributes.position, uv = g.attributes.uv, n1 = x => sin(x * 1.7 + 1) * .5 + sin(x * 4.3) * .3 + sin(x * 11.1 + 2) * .16 + sin(x * 27.7) * .08;
+    for (let i = 0; i < p.count; i++) {
+      let x = p.getX(i), z = p.getZ(i); const e = clamp((-.72 - z) / .38), back = e * e;
+      z += back * n1(x) * .07; const y = -back * (.17 + .05 * n1(x * 1.9 + 4)) + n1(x * .9 + z * 2.3) * .008 * clamp((abs(x) + abs(z) - 1.1) * 2);
+      p.setXYZ(i, x, y, z); uv.setXY(i, x / 3.1, -z / 3.1);
+    }
+    g.computeVertexNormals(); const top = new THREE.Mesh(g, m); top.receiveShadow = true; top.castShadow = false; wall.add(top);
   }
 
   /* ---------- bottle ---------- */
@@ -299,10 +310,10 @@ export async function createScene(canvas, { still }) {
   /* ---------- the table, seen from above ---------- */
   const over = new THREE.Scene(), ocam = new THREE.Camera(), R = 8;
   const ripples = Array.from({ length: R }, () => new THREE.Vector3(0, 0, -99)); let ri = 0;
-  const tU = { uTime: time, uRes: { value: new THREE.Vector2(1, 1) }, uC: { value: new THREE.Vector2(0, 0) }, uS: { value: 1 }, uOpen: { value: 0 }, uRip: { value: ripples }, tLeaf: { value: leafMap } };
+  const tU = { uTime: time, uRes: { value: new THREE.Vector2(1, 1) }, uC: { value: new THREE.Vector2(0, 0) }, uS: { value: 1 }, uOpen: { value: 0 }, uRip: { value: ripples }, tLeaf: { value: leafMap }, tWood: { value: plain }, uWood: { value: 0 }, uAsp: { value: 1 }, uTallK: { value: 1 }, uWordsX: { value: 1 }, uWordsY: { value: 0 } };
   const table = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     uniforms: tU, transparent: true, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 u;void main(){u=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: `varying vec2 u;uniform float uTime,uS,uOpen;uniform vec2 uRes,uC;uniform vec3 uRip[${R}];uniform sampler2D tLeaf;${NOISE}
+    fragmentShader: `uniform sampler2D tWood;uniform float uWood,uAsp,uTallK,uWordsX,uWordsY;varying vec2 u;uniform float uTime,uS,uOpen;uniform vec2 uRes,uC;uniform vec3 uRip[${R}];uniform sampler2D tLeaf;${NOISE}
     #define PI 3.14159265
     vec2 rot(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}
     float wave(vec2 p){float h=.0016*sin(p.x*7.+uTime*.9)+.0014*sin(p.y*8.-uTime*.7+p.x*3.);
@@ -313,7 +324,7 @@ export async function createScene(canvas, { still }) {
     void main(){
       vec2 px=u*uRes*.5/min(uRes.x,uRes.y)*2.;vec2 p=(px-uC)/uS;float r=length(p),a=atan(p.y,p.x);float e=2.5/min(uRes.x,uRes.y)/uS;
       // plaster table top
-      float n1=fbm(px*vec2(1.2,1.9)+4.),n2=fbm(px*vec2(6.,14.));vec3 col=vec3(.885,.665,.27)*(.87+.17*n1+.07*n2);
+      float n1=fbm(px*vec2(1.2,1.9)+4.),n2=fbm(px*vec2(6.,14.));vec3 col=mix(vec3(.30,.22,.15),texture2D(tWood,vec2(px.x,px.y)*.42+vec2(.31,.5)).rgb*vec3(.92,.80,.66),uWood)*(.86+.2*n1);col*=1.-.52*uWordsX*(1.-smoothstep(-.95,.15,px.x/uAsp))-.6*uWordsY*(1.-smoothstep(-.55,.15,px.y/uTallK));
       vec2 sp=p-vec2(-.09,-.13);col*=mix(vec3(.47,.36,.22),vec3(1.),smoothstep(.86,1.2,length(sp)));
       float lf=0.;for(int i=0;i<7;i++){float t=float(i)*.898;lf+=texture2D(tLeaf,(px+vec2(1.05,1.0))*vec2(.34,.45)+vec2(cos(t),sin(t))*.012+vec2(sin(uTime*.5)*.006,cos(uTime*.4)*.006)).r/7.;}
       col*=mix(vec3(1.),vec3(.62,.52,.38),lf*.75);
@@ -392,7 +403,16 @@ export async function createScene(canvas, { still }) {
     cam.setViewOffset(W, H, -sx * W, -sy * H, W, H); cam.updateProjectionMatrix();
 
     /* wall */
-    wall.visible = inWall; bg.visible = !inWall;
+    wall.visible = inWall; bg.visible = true; scene.environment = inDark && T > 2.9 ? envNight : envDay;
+    {
+      const k = T < 1.88 ? 'hero' : T < 5.4 ? 'tree' : 'shop', pic = shots[k], im = pic.image; bgU.tPic.value = pic; bgU.uIA.value = im.width / im.height;
+      bgU.uPic.value = T < 5.4 ? 1 - ramp(T, 2.78, 2.96) : 1;
+      const near = ramp(T, 0, 1.1); // the landscape comes a little closer as you walk in
+      bgU.uZoom.value = k === 'hero' ? 1.04 + .16 * near : k === 'tree' ? 1.06 + .06 * ramp(T, 1.9, 2.8) : 1.05;
+      const [fx, fy] = tall ? { hero: [.56, .5], tree: [.3, .52], shop: [.56, .46] }[k] : { hero: [.5, .5], tree: [.4, .5], shop: [.5, .55] }[k]; bgU.uFocus.value.set(fx, fy);
+      const [l, b, tp] = tall ? { hero: [0, .3, .34], tree: [0, 1, .25], shop: [0, 0, .3] }[k] : { hero: [.74, 0, .42], tree: [.84, .25, .4], shop: [0, 0, .4] }[k]; bgU.uShade.value.set(l, b, tp);
+      bgU.uPar.value.set(m2.x * .006, -m2.y * .004);
+    }
     amb.intensity = inWall ? 1.05 : mix(1.1, .35, ramp(T, 2.75, 3)); key.intensity = inWall ? 3 : mix(3, 1.9, ramp(T, 2.75, 3)); rim.intensity = inDark ? 3.2 : 0;
     const dark = ramp(T, 2.78, 2.96); tone(0, 0, dark);
     bgU.c.value.set(.5 + sx, inDark ? .55 : .62 - sy);
@@ -447,7 +467,7 @@ export async function createScene(canvas, { still }) {
     const vk = T < 1.88 ? ramp(T, 1.74, 1.87) : 1 - ramp(T, 1.88, 1.98); veil.material.uniforms.k.value = T < 2 ? vk : 0; veil.visible = T > 1.7 && T < 2;
     const open = T < 5.4 ? ramp(T, 4.8, 5.0) : 1 - ramp(T, 5.8, 6.0); table.visible = T > 4.8 && T < 6; tU.uOpen.value = open;
     if (table.visible) {
-      const asp = W / min(W, H), ah = H / min(W, H); const up = tall && bowl; tU.uS.value = up ? bowl.s : .74 * narrow; tU.uC.value.set(up ? 0 : asp * .44, up ? ah * bowl.y : 0);
+      const asp = W / min(W, H), ah = H / min(W, H); const up = tall && bowl; tU.uS.value = up ? bowl.s : .74 * narrow; tU.uC.value.set(up ? 0 : asp * .44, up ? ah * bowl.y : 0); tU.uAsp.value = asp; tU.uTallK.value = ah; tU.uWordsX.value = tall ? 0 : 1; tU.uWordsY.value = tall ? 1 : 0;
       if (!still && T > 4.95 && T < 5.85 && t > nextAuto) { splash((rnd() - .5) * .7, (rnd() - .5) * .7); nextAuto = t + 3.2; }
     }
     renderer.clear(); renderer.render(scene, cam); if (table.visible || veil.visible) renderer.render(over, ocam);
@@ -459,5 +479,9 @@ export async function createScene(canvas, { still }) {
     const m = min(W, H), x = ((cx / W * 2 - 1) * W / m - tU.uC.value.x) / tU.uS.value, y = ((1 - cy / H * 2) * H / m - tU.uC.value.y) / tU.uS.value;
     if (Math.hypot(x, y) > .78) return false; splash(x, y); return true;
   }
+  // the later photographs load once the first picture is up
+  Promise.all([load(upright ? 'slope' : big4k ? 'slope-4k' : 'slope'), upright ? heroT : load(big4k ? 'plain-4k' : 'plain'), load('wood', true)]).then(([a, b, w]) => {
+    if (a) shots.tree = a; if (b) shots.shop = b; if (w) { tU.tWood.value = w; tU.uWood.value = 1; } for (const t of [a, b, w]) if (t) renderer.initTexture(t);
+  });
   return { frame, tap, fit, drip: () => splash((rnd() - .5) * .5, (rnd() - .5) * .5), choose: i => { choice = i; } };
 }

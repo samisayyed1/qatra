@@ -3,24 +3,26 @@
 <head>
 <meta charset="utf-8">
 <title>Qatra olive oil</title>
-<meta name="claude:search" content="Brand and shop website for Qatra, an extra virgin olive oil from Morocco sold in one oil and two sizes. A live 3D green bottle stands in an ochre horseshoe arch, and scrolling follows a single drop from the branch to the table while ten thousand drops fill a bottle. Visitors can switch between English and German, tap a bowl of oil, choose a size and fill a basket.">
+<meta name="claude:search" content="Brand and shop website for Qatra, an extra virgin olive oil from Morocco sold in one oil and two sizes. A live 3D green bottle stands on a stone ledge in front of real Moroccan olive hills, and scrolling follows a single drop from the branch to the table while ten thousand drops fill a bottle. The page tells the brand story and explains why to choose a Moroccan oil. Visitors can switch between English and German, tap a bowl of oil, choose a size and fill a basket.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Qatra means drop. Extra virgin olive oil from Morocco, one oil in two sizes.">
-<meta name="theme-color" content="#dda137">
-<meta property="og:title" content="Qatra olive oil"><meta property="og:description" content="Qatra means drop. Extra virgin olive oil from Morocco."><meta property="og:type" content="website"><meta property="og:image" content="https://samisayyed1.github.io/qatra/img/share.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Every drop carries a story. Qatra is extra virgin olive oil from Morocco, one oil in two sizes.">
+<meta name="theme-color" content="#1b2411">
+<meta property="og:title" content="Qatra olive oil"><meta property="og:description" content="Every drop carries a story. Extra virgin olive oil from Morocco."><meta property="og:type" content="website"><meta property="og:image" content="https://samisayyed1.github.io/qatra/img/share.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -2 40 42'%3E%3Cpath fill='%23d9982a' d='M0 0C2 5 5 8 8 13C11 17 13 20 13 24.2A13 12.4 0 0 1 -13 24.2C-13 20 -11 17 -8 13C-5 8 -2 5 0 0Z'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="img/plain-tall.webp" media="(max-aspect-ratio:19/20)" crossorigin>
 <link rel="modulepreload" href="vendor/three.module.min.js">
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body data-tone="day">
+<body data-tone="night">
 <a class="skip" href="#shop" data-t="skip">Skip to the shop</a>
 <canvas id="stage" aria-hidden="true"></canvas>
 
 <header id="bar">
   <a class="logo" href="#top" aria-label="Qatra"></a>
   <nav aria-label="Main">
-    <a href="#name" data-t="navStory">Story</a>
+    <a href="#story" data-t="navStory">Our story</a>
+    <a href="#why" data-t="navWhy">Why Morocco</a>
     <a href="#taste" data-t="navTaste">Tasting</a>
     <a href="#batch" data-t="navBatch">The batch</a>
     <a href="#questions" data-t="navQ">Questions</a>
@@ -32,23 +34,34 @@
 </header>
 
 <nav id="dots" aria-label="Chapters">
-  <a href="#tree" aria-label="The tree"></a><a href="#press" aria-label="The press"></a><a href="#glass" aria-label="The glass"></a><a href="#table" aria-label="The table"></a>
+  <a href="#tree" aria-label="The tree"></a><a href="#press" aria-label="The mill"></a><a href="#glass" aria-label="The bottle"></a><a href="#table" aria-label="The table"></a>
 </nav>
 
 <main>
-  <section class="ch" id="top" style="--h:1.5"><div class="pin left hero"><div class="txt">
-    <h1 data-t="h1">Qatra means drop.</h1>
-    <p data-t="heroP">Extra virgin olive oil from Morocco. One oil, two sizes, and about ten thousand drops in a bottle.</p>
-    <p class="row"><a class="btn" href="#shop" data-t="heroBuy">Choose your bottle</a><a class="lnk" href="#name" data-t="heroStory">Follow one drop</a></p>
+  <section class="ch photo" id="top" style="--h:1.5"><div class="pin left hero"><div class="txt">
+    <h1 data-t="h1">Every drop carries a story.</h1>
+    <p data-t="heroP">You know the olive oils of Italy, Spain and Greece. This one is from Morocco.</p>
+    <p class="row"><a class="btn" href="#shop" data-t="heroBuy">Choose your bottle</a><a class="lnk" href="#why" data-t="heroStory">Why Morocco?</a></p>
   </div></div></section>
 
-  <section class="ch" id="name" style="--h:2.4"><div class="pin left low"><div class="txt">
+  <section class="slab story" id="story" data-tone="paper">
+    <div class="say">
+      <h2 data-t="stH">In Morocco, olive oil is more than an ingredient.</h2>
+      <p class="lead" data-t="st1">It is part of our culture, our hospitality and our everyday traditions. It accompanies morning bread, family gatherings and meals shared across generations.</p>
+      <p data-t="st2">Qatra was born from a desire to bring this authentic experience beyond Morocco’s borders.</p>
+    </div>
+    <figure class="bread"><img src="img/bread.webp" width="1400" height="1500" loading="lazy" alt="Hands reaching for bread, black olives and a bowl of golden olive oil at a breakfast table in Fes" data-alt="altBread"><figcaption data-t="capBread">Breakfast in Fes</figcaption></figure>
+    <figure class="vista"><picture><source media="(max-aspect-ratio:19/20)" srcset="img/grove-m.webp"><img src="img/grove.webp" width="2880" height="1500" loading="lazy" alt="Rows of olive trees behind a dry-stone wall under heavy cloud in Morocco" data-alt="altGrove"></picture>
+      <figcaption><p data-t="st3">We believe that exceptional olive oil begins long before it reaches the bottle. It begins with the land, the care given to the trees, the timing of the harvest and the respect shown to the fruit.</p></figcaption></figure>
+  </section>
+
+  <section class="ch photo" id="name" style="--h:2.4"><div class="pin left low"><div class="txt">
     <h2 data-t="nameH">There are four drops in our name.</h2>
-    <p data-t="nameP">In Arabic, qatra is written with four dots: two over the first letter, two over the last. We drew each one as a drop of oil. Every bottle is the work of those four.</p>
-    <ol class="four"><li><a href="#tree"><i></i><span data-t="d1">The tree</span></a></li><li><a href="#press"><i></i><span data-t="d2">The press</span></a></li><li><a href="#glass"><i></i><span data-t="d3">The glass</span></a></li><li><a href="#table"><i></i><span data-t="d4">The table</span></a></li></ol>
+    <p data-h="nameP">Our name comes from the Arabic word <span lang="ar" dir="rtl">قطرة</span>, meaning “a drop”. Its four dots, reimagined as drops of olive oil, represent four essential stages of its journey: the tree, the mill, the bottle and the table.</p>
+    <ol class="four"><li><a href="#tree"><i></i><span data-t="d1">The tree</span></a></li><li><a href="#press"><i></i><span data-t="d2">The mill</span></a></li><li><a href="#glass"><i></i><span data-t="d3">The bottle</span></a></li><li><a href="#table"><i></i><span data-t="d4">The table</span></a></li></ol>
   </div></div></section>
 
-  <section class="ch" id="tree" style="--h:2.2"><div class="pin left low"><div class="txt">
+  <section class="ch photo" id="tree" style="--h:2.2"><div class="pin left low"><div class="txt">
     <p class="which"><i></i><span data-t="w1">First drop</span></p>
     <h2 data-t="treeH">An olive takes most of a year.</h2>
     <p data-t="treeP">The tree flowers in spring and the fruit fattens through a dry summer. By autumn each olive is holding its oil in the flesh, a drop at a time. Pick it too late and the flavour has gone. Pick it green and there is less oil, but it tastes alive.</p>
@@ -75,12 +88,32 @@
     <p data-t="glassTip">At home, keep it in a cupboard away from the stove and put the cap back on.</p>
   </div></div></section>
 
-  <section class="ch" id="table" style="--h:2.4"><div class="pin left low"><div class="txt">
+  <section class="ch photo" id="table" style="--h:2.4"><div class="pin left low"><div class="txt">
     <p class="which"><i></i><span data-t="w4">Fourth drop</span></p>
     <h2 data-t="tableH">The last drop is yours.</h2>
     <p data-t="tableP">Pour it at the end, once the pan is off the heat. Over warm bread, white beans, grilled fish, a ripe tomato. It is the last thing you add and the first thing you taste.</p>
     <p class="hint"><button id="drip" class="btn ghost" type="button" data-t="drip">Let a drop fall</button><span id="drip-n" role="status" data-t="dripHint">Or tap the bowl.</span></p>
   </div></div></section>
+
+  <section class="slab why" id="why" data-tone="night">
+    <div class="case">
+      <h2 data-t="whyH">Why Morocco, when you already have Italy, Spain and Greece?</h2>
+      <figure><img src="img/atlas.webp" width="1400" height="1750" loading="lazy" alt="Green Ourika Valley below the snow-covered High Atlas mountains in Morocco" data-alt="altAtlas"><figcaption data-t="capAtlas">Ourika Valley and the High Atlas</figcaption></figure>
+    </div>
+    <div class="reasons">
+      <article><h3 data-t="r1h">A different olive</h3>
+        <p data-t="r1p">Almost 90 % of Morocco’s olive land grows one native variety, Picholine Marocaine. In one study it grew in the same test orchard as nine Spanish, Italian, Greek and French varieties. Lab analysis of the oils picked out the Moroccan one every time.</p>
+        <p class="src"><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5297687/" target="_blank" rel="noopener" data-t="r1s">Read the study</a><span data-t="r1n">The variety in our first batch will be named here and on the bottle.</span></p></article>
+      <article><h3 data-t="r2h">One country, on the front</h3>
+        <p data-t="r2p">Turn over a supermarket bottle and you will often read “blend of olive oils of European Union origin”. Ours names one country, and it is on the front of the bottle.</p></article>
+      <article><h3 data-t="r3h">Figures you can check</h3>
+        <p data-t="r3p">Harvest date, variety, free acidity and polyphenols, published for every batch with the lab report to download. You should not have to take our word for it.</p>
+        <p class="src"><a href="#batch" data-t="r3s">See what we will publish</a></p></article>
+      <article><h3 data-t="r4h">An oil for every day</h3>
+        <p data-t="r4p">In Morocco it goes on the morning bread. In your kitchen it can go on sourdough, boiled potatoes, tomato salad or a bowl of soup. You do not need a tagine.</p></article>
+      <p class="row"><a class="btn sun" href="#shop" data-t="heroBuy">Choose your bottle</a></p>
+    </div>
+  </section>
 
   <section class="shop" id="shop"><div class="gap" aria-hidden="true"></div><form class="panel" id="buy">
     <h2 data-t="shopH">One oil. Pick how many drops.</h2>
@@ -91,11 +124,11 @@
     <div class="qty"><span id="qty-l" data-t="qty">Quantity</span><div class="step"><button type="button" id="less" aria-label="One less">&minus;</button><output id="qty" aria-labelledby="qty-l">1</output><button type="button" id="more" aria-label="One more">+</button></div></div>
     <p class="sum"><span id="sum-d">10,000 drops</span><span data-t="price">Price announced at launch</span></p>
     <button class="btn wide" type="submit" data-t="add">Add to basket</button>
-    <p class="fine" data-t="shopFine">Natives Olivenöl extra aus Marokko. The bottle shown is a design study.</p>
+    <p class="fine" data-t="shopFine">Extra virgin olive oil from Morocco. The bottle shown is a design study.</p>
   </form></section>
 
   <div class="solid">
-  <section class="band taste" id="taste">
+  <section class="band taste" id="taste" data-tone="day">
     <h2 data-t="tasteH">Taste it the way a miller does.</h2>
     <p class="lead" data-t="tasteP">You need a small glass, a spoonful of oil and half a minute.</p>
     <ol class="steps">
@@ -106,7 +139,7 @@
     </ol>
   </section>
 
-  <section class="band batch" id="batch">
+  <section class="band batch" id="batch" data-tone="night">
     <div><h2 data-t="batchH">Every batch will show its papers.</h2>
       <p data-t="batchP">Most labels say extra virgin and stop there. When our first batch is bottled, its details go here and on the back of the bottle, with the lab report to download.</p>
       <div class="scale"><p><b data-t="lim">0.8 %</b> <span data-t="law">is the most free acidity the law allows in an extra virgin oil. Lower is better.</span></p><div class="track"><i></i></div><p class="ends"><span>0 %</span><span data-t="ours">Ours will be marked here</span><span data-t="lim">0.8 %</span></p></div>
@@ -122,7 +155,7 @@
     </dl>
   </section>
 
-  <section class="band qs" id="questions">
+  <section class="band qs" id="questions" data-tone="paper">
     <h2 data-t="qH">Good questions</h2>
     <div>
       <details open><summary data-t="q1">What makes an oil extra virgin?</summary><p data-t="a1">It comes straight from olives by mechanical means, has no more than 0.8 % free acidity, and a trained panel finds no fault in its taste or smell. It is the highest grade there is.</p></details>
@@ -133,11 +166,12 @@
     </div>
   </section>
 
-  <footer>
+  <footer data-tone="night">
     <div class="huge" aria-hidden="true"></div>
     <div class="foot"><p data-t="footP">Qatra. Extra virgin olive oil from Morocco.</p>
-      <nav aria-label="Footer"><a href="#top" data-t="footTop">Back to the first drop</a><a href="#shop" data-t="navShop">Shop</a><a href="#taste" data-t="navTaste">Tasting</a><a href="#batch" data-t="navBatch">The batch</a><a href="#questions" data-t="navQ">Questions</a></nav>
-      <p class="fine" data-t="footFine">Preview of the Qatra website. Imprint, privacy notice and terms will be added before launch.</p></div>
+      <nav aria-label="Footer"><a href="#top" data-t="footTop">Back to the first drop</a><a href="#story" data-t="navStory">Our story</a><a href="#why" data-t="navWhy">Why Morocco</a><a href="#shop" data-t="navShop">Shop</a><a href="#taste" data-t="navTaste">Tasting</a><a href="#batch" data-t="navBatch">The batch</a><a href="#questions" data-t="navQ">Questions</a></nav>
+      <p class="fine" data-t="footFine">Preview of the Qatra website. Imprint, privacy notice and terms will be added before launch.</p>
+      <p class="fine" data-t="credits">Photographs taken in Morocco by Moussa Idrissi, Kaoutar Ch, Oli, Tony Zohari, Karim Ouakkaha and Zineb Dehbi, via Pexels. They show the country, not Qatra’s own groves.</p></div>
   </footer>
   </div>
 </main>
@@ -148,7 +182,7 @@
     <div class="bkf"><p id="bk-sum"></p><button class="btn wide" id="checkout" type="button" data-t="checkout">Check out</button><p class="fine" id="bk-note" role="status"></p></div></div>
 </dialog>
 
-<noscript><style>#stage{background:url(img/bottle.webp) center/cover}</style></noscript>
+<noscript><style>#stage{opacity:1;background:url(img/bottle.webp) center/cover}</style></noscript>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>
