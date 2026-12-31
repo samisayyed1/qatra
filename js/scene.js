@@ -358,7 +358,7 @@ export async function createScene(canvas, { still }) {
         }}
       col+=(h21(gl_FragCoord.xy)-.5)/140.;
       float open=uOpen*4.2;float al=smoothstep(open+.004,open-.004,length(px-uC)+.02*sin(a*5.+uOpen*9.)*(1.-uOpen));
-      if(uOpen<=0.001)al=0.;gl_FragColor=vec4(col,al);}` }));
+      if(uOpen<=0.03)al=0.;gl_FragColor=vec4(col,al);}` }));
   table.frustumCulled = false; over.add(table);
   const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { a: bgU.a, b: bgU.b, c: bgU.c, asp: bgU.asp, k: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 u;uniform vec3 a,b;uniform vec2 c;uniform float asp,k;void main(){float d=length((u-c)*vec2(asp,1.));gl_FragColor=vec4(mix(a,b,smoothstep(0.,1.05,d)),k);}' }));
   veil.frustumCulled = false; veil.renderOrder = 2; over.add(veil);
@@ -465,7 +465,7 @@ export async function createScene(canvas, { still }) {
 
     /* overlays */
     const vk = T < 1.88 ? ramp(T, 1.74, 1.87) : 1 - ramp(T, 1.88, 1.98); veil.material.uniforms.k.value = T < 2 ? vk : 0; veil.visible = T > 1.7 && T < 2;
-    const open = T < 5.4 ? ramp(T, 4.8, 5.0) : 1 - ramp(T, 5.8, 6.0); table.visible = T > 4.8 && T < 6; tU.uOpen.value = open;
+    const open = T < 5.4 ? ramp(T, 4.8, 5.0) : 1 - ramp(T, 5.8, 5.95); table.visible = T > 4.8 && T < 5.95; tU.uOpen.value = open;
     if (table.visible) {
       const asp = W / min(W, H), ah = H / min(W, H); const up = tall && bowl; tU.uS.value = up ? bowl.s : .74 * narrow; tU.uC.value.set(up ? 0 : asp * .44, up ? ah * bowl.y : 0); tU.uAsp.value = asp; tU.uTallK.value = ah; tU.uWordsX.value = tall ? 0 : 1; tU.uWordsY.value = tall ? 1 : 0;
       if (!still && T > 4.95 && T < 5.85 && t > nextAuto) { splash((rnd() - .5) * .7, (rnd() - .5) * .7); nextAuto = t + 3.2; }

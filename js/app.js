@@ -63,8 +63,8 @@ $('#table').addEventListener('click', e => { if (!e.target.closest('.txt') && sc
 
 /* scroll → chapter time. Whole numbers are chapter starts; .8 to 1 is the hand-over between two chapters. */
 const chapters = $$('.ch'), shop = $('#shop'), solid = $('.solid'); let tops = [];
-const bands = $$('main [data-tone]'); let zones = [];
-function measure() { const y = scrollY; zones = bands.map(e => { const r = e.getBoundingClientRect(); return [r.top + y, r.bottom + y, e.dataset.tone]; }); tops = [...chapters, shop, solid].map(e => e.getBoundingClientRect().top + y); room(); }
+const bands = $$('main [data-tone]'); let zones = [], whyTop = Infinity;
+function measure() { const y = scrollY; whyTop = $('#why').getBoundingClientRect().top + y; zones = bands.map(e => { const r = e.getBoundingClientRect(); return [r.top + y, r.bottom + y, e.dataset.tone]; }); tops = [...chapters, shop, solid].map(e => e.getBoundingClientRect().top + y); room(); }
 function room() {
   if (!scene) return;
   const box = (id, sel = '.txt') => { const pin = $(id + ' .pin') || $(id), e = $(`${id} ${sel}`); return e.getBoundingClientRect().top - pin.getBoundingClientRect().top; };
@@ -79,6 +79,9 @@ function room() {
 function timeAt(y) {
   const vh = $('.pin').offsetHeight, n = chapters.length;
   if (y >= tops[n]) return n + Math.min(1, (y - tops[n]) / (tops[n + 1] - tops[n] || 1));
+  // the bowl stays until the "why" page covers it, and the shop is ready behind that page before it leaves
+  if (y >= whyTop) return n;
+  if (y >= tops[n - 1]) return n - 1 + .8 * (y - tops[n - 1]) / (whyTop - tops[n - 1]);
   let i = 0; while (i < n - 1 && y >= tops[i + 1]) i++;
   const s = Math.max(0, y - tops[i]) / vh, hold = (tops[i + 1] - tops[i]) / vh - 1;
   return i + (s < hold ? .8 * s / hold : .8 + .2 * Math.min(1, s - hold));
